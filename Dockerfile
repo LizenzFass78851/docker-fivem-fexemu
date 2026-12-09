@@ -9,7 +9,7 @@ ARG DATA_VER
 
 WORKDIR /output
 
-RUN wget -O- https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/${FIVEM_VER}/fx.tar.xz \
+RUN wget -O- https://cfx-downloads.akamaized.net/prod//${FIVEM_VER}/fx.tar.xz \
         | tar xJ --strip-components=1 \
             --exclude alpine/dev --exclude alpine/proc \
             --exclude alpine/run --exclude alpine/sys \
