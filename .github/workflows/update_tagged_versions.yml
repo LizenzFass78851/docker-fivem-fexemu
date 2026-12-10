@@ -29,19 +29,20 @@ jobs:
             exit 1
           fi
           JSON_URL="https://docs.fivem.net/_next/data/${BUILD_ID}/docs/server-download.json"
-          DL_URL="$(wget --no-verbose --tries=6 --timeout=60 --connect-timeout=15 --waitretry=2 --retry-connrefused -O- "$JSON_URL" | jq -er '.pageProps.legacy.latest.linux[0].downloadURL')"
+          ARTIFACT="$(wget --no-verbose --tries=6 --timeout=60 --connect-timeout=15 --waitretry=2 --retry-connrefused -O- "$JSON_URL" | jq -er '.pageProps.legacy.latest.linux[0]')"
+          DL_URL="$(printf '%s' "$ARTIFACT" | jq -er '.downloadURL')"
           [ -z "$DL_URL" ] && echo "::error::Failed to fetch latest FiveM download URL from $SRV_ADR" && exit 1
 
-          without_suffix=$(echo "${DL_URL}" | grep -oE '[0-9]+-[^/]+')
-          [ -z "$without_suffix" ] && echo "::error::Failed to extract version without suffix from $DL_URL" && exit 1
-          version=${without_suffix%%-*}
-          [ -z "$version" ] && echo "::error::Failed to fetch latest FiveM version from $SRV_ADR" && exit 1
+          uuid="$(printf '%s' "$DL_URL" | grep -oE '[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}')"
+          [ -z "$uuid" ] && echo "::error::Failed to extract artifact UUID from $DL_URL" && exit 1
+          version="$(printf '%s' "$uuid" | cut -d'-' -f1)"
+          [ -z "$version" ] && echo "::error::Failed to extract FiveM version from $DL_URL" && exit 1
 
           echo "FIVEM_NUM: $version"
-          echo "FIVEM_VER: $without_suffix"
+          echo "FIVEM_VER: $uuid"
 
-          [ -n "$version" ]        && [[ "$version" =~ ^[0-9]+$ ]]                     && echo 'patching Dockerfile' && sed -i "s|ARG FIVEM_NUM=.*|ARG FIVEM_NUM=${version}|g"        $GITHUB_WORKSPACE/Dockerfile
-          [ -n "$without_suffix" ] && [[ "$without_suffix" =~ ^[0-9]+-[0-9a-f]{40}$ ]] && echo 'patching Dockerfile' && sed -i "s|ARG FIVEM_VER=.*|ARG FIVEM_VER=${without_suffix}|g" $GITHUB_WORKSPACE/Dockerfile
+          [ -n "$version" ] && [[ "$version" =~ ^[0-9a-f]{8}$ ]] && echo 'patching Dockerfile' && sed -i "s|ARG FIVEM_NUM=.*|ARG FIVEM_NUM=${version}|g" $GITHUB_WORKSPACE/Dockerfile
+          [ -n "$uuid" ] && [[ "$uuid" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] && echo 'patching Dockerfile' && sed -i "s|ARG FIVEM_VER=.*|ARG FIVEM_VER=${uuid}|g" $GITHUB_WORKSPACE/Dockerfile
 
           # Commit FiveM changes if any
           git add .
@@ -67,14 +68,19 @@ jobs:
             exit 1
           fi
           JSON_URL="https://docs.fivem.net/_next/data/${BUILD_ID}/docs/server-download.json"
-          DL_URL="$(wget --no-verbose --tries=6 --timeout=60 --connect-timeout=15 --waitretry=2 --retry-connrefused -O- "$JSON_URL" | jq -er '.pageProps.enhanced.linux[0].downloadURL')"
+          ARTIFACT="$(wget --no-verbose --tries=6 --timeout=60 --connect-timeout=15 --waitretry=2 --retry-connrefused -O- "$JSON_URL" | jq -er '.pageProps.enhanced.linux[0]')"
+          DL_URL="$(printf '%s' "$ARTIFACT" | jq -er '.downloadURL')"
           [ -z "$DL_URL" ] && echo "::error::Failed to fetch latest FiveM download URL from $SRV_ADR" && exit 1
 
           uuid=$(echo "${DL_URL}" | grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
           [ -z "$uuid" ] && echo "::error::Failed to extract UUID from $DL_URL" && exit 1
+          version="$(printf '%s' "$uuid" | cut -d'-' -f1)"
+          [ -z "$version" ] && echo "::error::Failed to extract FiveM Enhanced version from $DL_URL" && exit 1
 
+          echo "FIVEM_ENHANCED_NUM: $version"
           echo "FIVEM_ENHANCED_UUID: $uuid"
 
+          [ -n "$version" ] && [[ "$version" =~ ^[0-9a-f]{8}$ ]] && echo 'patching Dockerfile' && sed -i "s|ARG FIVEM_ENHANCED_NUM=.*|ARG FIVEM_ENHANCED_NUM=${version}|g" $GITHUB_WORKSPACE/Dockerfile
           [ -n "$uuid" ] && echo 'patching Dockerfile' && sed -i "s|ARG FIVEM_ENHANCED_UUID=.*|ARG FIVEM_ENHANCED_UUID=${uuid}|g" $GITHUB_WORKSPACE/Dockerfile
 
           # Commit FiveM changes if any
@@ -156,7 +162,7 @@ jobs:
           git push origin $GITHUB_REF_NAME
 
       - name: trigger build workflow
-        if: steps.update_fivem.outputs.updated == 'true' || steps.update_fex-emu.outputs.updated == 'true' || steps.update_resources.outputs.updated == 'true'
+        if: steps.update_fivem.outputs.updated == 'true' || steps.update_fivem_enhanced.outputs.updated == 'true' || steps.update_fex-emu.outputs.updated == 'true' || steps.update_resources.outputs.updated == 'true'
         env:
           GH_TOKEN: ${{ secrets.TRIGGER_WORKFLOW_TOKEN || secrets.GITHUB_TOKEN }}
         run: |

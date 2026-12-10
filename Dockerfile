@@ -1,8 +1,9 @@
-ARG FIVEM_NUM=38164
-ARG FIVEM_VER=38164-c7a8db730dbaaf1519221ac63e179e2f3af48d55
+ARG FIVEM_NUM=01a25533
+ARG FIVEM_VER=01a25533-c84d-7aff-9ebe-a9cb9f1d08a6
 ARG DATA_VER=c6afa3909c763e3327ed76825e78453286c99f05
 
-ARG FIVEM_ENHANCED_UUID=01a169c3-8f7c-7a53-8bf2-2f094c05e77a
+ARG FIVEM_ENHANCED_NUM=01a241fc
+ARG FIVEM_ENHANCED_UUID=01a241fc-f60a-7d1e-bf9c-09b478267a2c
 
 ARG FEX_VER=FEX-2610
 ARG FEX_INSTALL_PATH=/opt/fex-emu
@@ -151,13 +152,13 @@ RUN apt-get update \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/cfx-server
-ADD https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/${FIVEM_VER}/fx.tar.xz /tmp/fx.tar.xz
+ADD https://cfx-downloads.akamaized.net/prod/${FIVEM_VER}/fx.tar.xz /tmp/fx.tar.xz
 RUN tar xJ --strip-components=0 -C /opt/cfx-server -f /tmp/fx.tar.xz
 WORKDIR /opt/cfx-server-data
 ADD http://github.com/citizenfx/cfx-server-data/archive/${DATA_VER}.tar.gz /tmp/cfx-server-data.tar.gz
 RUN tar xz --strip-components=1 -C /opt/cfx-server-data -f /tmp/cfx-server-data.tar.gz
 WORKDIR /opt/cfx-server-enhanced
-ADD https://downloads.cfx-services.net/prod/${FIVEM_ENHANCED_UUID}/cfx-server_linux_x64.tar.xz /tmp/fx.tar.xz
+ADD https://cfx-downloads.akamaized.net/prod/${FIVEM_ENHANCED_UUID}/cfx-server_linux_x64.tar.xz /tmp/fx.tar.xz
 RUN tar xJ --strip-components=0 -C /opt/cfx-server-enhanced -f /tmp/fx.tar.xz
 
 ADD server.cfg /opt/cfx-server-data
@@ -202,6 +203,8 @@ ARG DEBIAN_FRONTEND
 
 ARG FIVEM_VER
 ARG FIVEM_NUM
+ARG FIVEM_ENHANCED_NUM
+ARG FIVEM_ENHANCED_UUID
 ARG DATA_VER
 
 LABEL org.opencontainers.image.authors="" \
@@ -211,6 +214,8 @@ LABEL org.opencontainers.image.authors="" \
       org.opencontainers.image.description="FiveM is a modification for Grand Theft Auto V enabling you to play multiplayer on customized dedicated servers." \
       org.opencontainers.image.version=${FIVEM_NUM} \
       io.spritsail.version.fivem=${FIVEM_VER} \
+      io.spritsail.version.fivem_enhanced=${FIVEM_ENHANCED_UUID} \
+      io.spritsail.version.fivem_enhanced_number=${FIVEM_ENHANCED_NUM} \
       io.spritsail.version.fivem_data=${DATA_VER}
 
 RUN apt-get update \
